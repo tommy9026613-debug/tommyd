@@ -141,14 +141,28 @@
   .btn--ghost:hover { border-color: var(--fg); transform: translateY(-2px); }
   .btn:active { transform: translateY(0) scale(.98); }
 
-  /* Tachometer motif */
-  .tach { position: relative; aspect-ratio: 1; max-width: 360px; margin-inline: auto; width: 100%; }
-  .tach svg { width: 100%; height: 100%; overflow: visible; }
-  .tach__needle { transform-box: fill-box; transform-origin: 50% 92%; transform: rotate(-122deg); transition: transform 2.4s var(--ease); }
-  .tach.spun .tach__needle { transform: rotate(96deg); }
-  .tach__readout { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; }
-  .tach__rpm { font-family: var(--font-display); font-size: clamp(2.4rem, 6vw, 3.6rem); line-height: 1; }
-  .tach__rpm small { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .25em; color: var(--muted); margin-top: 6px; }
+  /* 3D WebGL hero object */
+  .hero__3d { position: relative; aspect-ratio: 1; width: 100%; max-width: 520px; margin-inline: auto; }
+  .hero__3d canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; touch-action: none; cursor: grab; z-index: 2; }
+  .hero__3d canvas:active { cursor: grabbing; }
+  .hero__fallback { position: absolute; inset: 8%; border-radius: 50%; z-index: 1;
+    background: radial-gradient(circle at 38% 32%, rgba(255,42,42,.55), rgba(199,15,15,.15) 45%, transparent 68%);
+    filter: blur(14px); opacity: 1; transition: opacity .5s var(--ease); animation: float 6s var(--ease) infinite; }
+  .hero__3d.ready .hero__fallback { opacity: 0; }
+  @keyframes float { 0%,100%{ transform: translateY(0) scale(1);} 50%{ transform: translateY(-12px) scale(1.04);} }
+  .hero__hud { position: absolute; left: 4px; bottom: 4px; z-index: 3; font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
+  .hero__hud b { color: var(--primary); font-size: 17px; font-weight: 700; }
+  .hero__hint { position: absolute; right: 4px; bottom: 4px; z-index: 3; font-size: 10px; letter-spacing: .2em; color: var(--muted); opacity: .65; pointer-events: none; }
+
+  /* 3D product card tilt */
+  .card { transform-style: preserve-3d; }
+  .card__media, .card__body { transform-style: preserve-3d; }
+  .card .tag { transform: translateZ(55px); }
+  .card .card__name { transform: translateZ(28px); }
+  .card__glare { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; mix-blend-mode: overlay;
+    background: radial-gradient(220px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.22), transparent 60%);
+    transition: opacity var(--t-fast); }
+  .card:hover .card__glare { opacity: 1; }
 
   .hero__scroll { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 2; font-family: var(--font-mono); font-size: 11px; letter-spacing: .2em; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .hero__scroll .line { width: 1px; height: 46px; background: linear-gradient(var(--primary), transparent); animation: drop 1.8s var(--ease) infinite; }
@@ -315,7 +329,7 @@
   @media (max-width: 1024px) {
     .grid { grid-template-columns: repeat(3, 1fr); }
     .hero__inner { grid-template-columns: 1fr; }
-    .tach { display: none; }
+    .hero__3d { max-width: 360px; order: -1; }
   }
   @media (max-width: 860px) {
     .nav__links { display: none; }
@@ -398,31 +412,11 @@
             <a href="#lookbook" class="btn btn--ghost">View Lookbook</a>
           </div>
         </div>
-        <div class="tach" id="tach" aria-hidden="true">
-          <svg viewBox="0 0 200 200">
-            <circle cx="100" cy="100" r="92" fill="none" stroke="#1c1c1c" stroke-width="2"/>
-            <!-- arc track -->
-            <path d="M40 150 A78 78 0 1 1 160 150" fill="none" stroke="#202020" stroke-width="10" stroke-linecap="round"/>
-            <!-- redline zone -->
-            <path d="M132 162 A78 78 0 0 0 160 150" fill="none" stroke="#FF2A2A" stroke-width="10" stroke-linecap="round"/>
-            <!-- ticks -->
-            <g stroke="#3a3a3a" stroke-width="2">
-              <line x1="100" y1="22" x2="100" y2="34"/>
-              <line x1="44" y1="44" x2="52" y2="52"/>
-              <line x1="156" y1="44" x2="148" y2="52"/>
-              <line x1="22" y1="100" x2="34" y2="100"/>
-              <line x1="178" y1="100" x2="166" y2="100"/>
-            </g>
-            <!-- needle -->
-            <g class="tach__needle">
-              <path d="M100 100 L100 30" stroke="#FF2A2A" stroke-width="4" stroke-linecap="round"/>
-              <circle cx="100" cy="100" r="9" fill="#FF2A2A"/>
-              <circle cx="100" cy="100" r="4" fill="#0A0A0A"/>
-            </g>
-          </svg>
-          <div class="tach__readout">
-            <div class="tach__rpm"><span id="rpm">0</span><small>RPM × 1000</small></div>
-          </div>
+        <div class="hero__3d" id="hero3d" aria-hidden="true">
+          <div class="hero__fallback"></div>
+          <canvas id="webgl"></canvas>
+          <div class="hero__hud">Engine&nbsp;·&nbsp;<b><span id="rpm">0</span>K</b>&nbsp;RPM</div>
+          <div class="hero__hint">Drag · Move · Scroll</div>
         </div>
       </div>
       <div class="hero__scroll" aria-hidden="true"><span class="mono">Scroll</span><span class="line"></span></div>
@@ -617,6 +611,7 @@
           '<span class="ghost">' + p.name.split(" ")[0] + "</span>" +
           '<div class="quick"><button data-add="' + p.id + '" aria-label="Add ' + p.name + ' to bag">' +
             '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Quick Add</button></div>' +
+          '<span class="card__glare" aria-hidden="true"></span>' +
         "</div>" +
         '<div class="card__body">' +
           '<span class="card__cat">' + p.cat + "</span>" +
@@ -866,23 +861,24 @@
     document.querySelectorAll("[data-count]").forEach(countUp);
   }
 
-  /* ---------- TACHOMETER ---------- */
-  const tach = document.getElementById("tach");
-  const rpmEl = document.getElementById("rpm");
-  function spinTach() {
-    if (!tach) return;
-    tach.classList.add("spun");
-    if (reduceMotion) { rpmEl.textContent = "8"; return; }
-    const dur = 2400; const start = performance.now();
-    function tick(now) {
-      const p = Math.min((now - start) / dur, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      rpmEl.textContent = Math.round(8 * eased);
-      if (p < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+  /* ---------- 3D CARD TILT ---------- */
+  if (!reduceMotion && window.matchMedia("(pointer:fine)").matches) {
+    const TILT = 9;
+    grid.querySelectorAll(".card").forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        const ry = (px - 0.5) * TILT * 2;
+        const rx = (0.5 - py) * TILT * 2;
+        card.style.transform =
+          "perspective(900px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) translateY(-6px)";
+        card.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
+        card.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+      });
+      card.addEventListener("mouseleave", () => { card.style.transform = ""; });
+    });
   }
-  setTimeout(spinTach, 400);
 
   /* ---------- CURSOR GLOW ---------- */
   const glow = document.getElementById("cursorGlow");
@@ -901,6 +897,127 @@
 
   /* ---------- INIT ---------- */
   renderCart();
+})();
+</script>
+
+<!-- 3D HERO (WebGL via Three.js) — degrades gracefully to the CSS orb -->
+<script type="module">
+(async () => {
+  const mount = document.getElementById("hero3d");
+  const canvas = document.getElementById("webgl");
+  const rpmEl = document.getElementById("rpm");
+  if (!mount || !canvas) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let THREE;
+  try {
+    THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+  } catch (e) { return; } // CDN/offline -> CSS orb remains
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  } catch (e) { return; } // no WebGL -> CSS orb remains
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0, 4.2);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const geo = new THREE.TorusKnotGeometry(0.92, 0.27, 200, 32, 2, 3);
+  const solid = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color: 0x0a0a0a, metalness: 0.95, roughness: 0.32, emissive: 0x6e0000, emissiveIntensity: 0.6
+  }));
+  const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    color: 0xff2a2a, wireframe: true, transparent: true, opacity: 0.30
+  }));
+  wire.scale.setScalar(1.03);
+  group.add(solid, wire);
+
+  // drifting particle field for depth
+  const N = 360, arr = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 2.3 + Math.random() * 2.3, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
+    arr[i * 3] = r * Math.sin(b) * Math.cos(a);
+    arr[i * 3 + 1] = r * Math.sin(b) * Math.sin(a);
+    arr[i * 3 + 2] = r * Math.cos(b);
+  }
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+  const points = new THREE.Points(pgeo, new THREE.PointsMaterial({ color: 0xff2a2a, size: 0.026, transparent: true, opacity: 0.55 }));
+  scene.add(points);
+
+  // lights
+  scene.add(new THREE.HemisphereLight(0x442222, 0x000000, 1.1));
+  scene.add(new THREE.AmbientLight(0x222222, 0.9));
+  const red = new THREE.PointLight(0xff2a2a, 60, 0, 2); red.position.set(3, 2, 3);
+  const white = new THREE.PointLight(0xffffff, 26, 0, 2); white.position.set(-3, -2, 2);
+  scene.add(red, white);
+
+  function resize() {
+    const w = mount.clientWidth || 1, h = mount.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(mount);
+  else window.addEventListener("resize", resize);
+
+  mount.classList.add("ready"); // fade out the CSS orb
+
+  // interaction state
+  let vx = 0, vy = 0, mx = 0, my = 0, dragging = false, lastX = 0, lastY = 0, scroll = 0, visible = true;
+  mount.addEventListener("pointermove", (e) => {
+    const r = mount.getBoundingClientRect();
+    mx = (e.clientX - r.left) / r.width - 0.5;
+    my = (e.clientY - r.top) / r.height - 0.5;
+  });
+  canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  canvas.addEventListener("pointerup", () => { dragging = false; });
+  canvas.addEventListener("pointercancel", () => { dragging = false; });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    vy += (e.clientX - lastX) * 0.0009;
+    vx += (e.clientY - lastY) * 0.0009;
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener("scroll", () => { scroll = window.scrollY; }, { passive: true });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver((ents) => { visible = ents[0].isIntersecting; }, { threshold: 0 }).observe(mount);
+  }
+
+  if (reduce) {
+    group.rotation.set(0.35, 0.6, 0);
+    renderer.render(scene, camera);
+    if (rpmEl) rpmEl.textContent = "8";
+    return;
+  }
+
+  const clock = new THREE.Clock();
+  const base = 0.0034;
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (!visible) return;
+    const t = clock.getElapsedTime();
+    vx *= 0.94; vy *= 0.94;
+    group.rotation.y += base + vy + Math.abs(mx) * 0.003;
+    group.rotation.x += vx;
+    camera.position.x += (mx * 0.8 - camera.position.x) * 0.05;
+    camera.position.y += (-my * 0.8 - camera.position.y) * 0.05;
+    camera.lookAt(0, 0, 0);
+    group.scale.setScalar(1 + Math.min(scroll / 1200, 1) * 0.16);
+    points.rotation.y -= 0.0006;
+    red.position.x = Math.cos(t * 0.6) * 3.2;
+    red.position.z = Math.sin(t * 0.6) * 3.2;
+    if (rpmEl) {
+      const speed = base + Math.abs(vy) + Math.abs(mx) * 0.003;
+      rpmEl.textContent = Math.max(1, Math.min(9, Math.round(speed * 1150)));
+    }
+    renderer.render(scene, camera);
+  })();
 })();
 </script>
 </body>
